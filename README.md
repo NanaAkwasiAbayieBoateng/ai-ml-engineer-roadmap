@@ -72,6 +72,52 @@ Refactor a notebook model into a package, serve with FastAPI, add pytest, Docker
 - [P5 — LLM evaluation & observability harness](projects/p5-eval-observability-harness.md) — golden datasets, calibrated LLM-as-a-judge, CI regression gate
 - [P6 — Capstone: streaming real-time inference on cloud](projects/p6-streaming-capstone.md) — Kafka/Bytewax → feature store → cloud-served model, with a cost/latency trade-off write-up
 
+## System design — ML and AI
+
+System design is where senior ML/AI interviews are won, and it is the skill that turns the six projects above into one coherent story. There are two flavors, and this roadmap needs both:
+
+- **ML system design** — design a system that trains and serves a model: data ingestion, feature computation (batch vs streaming, training/serving skew), training pipeline, model registry and gated promotion, serving (latency budget, throughput, fallback), monitoring (drift, data quality, alerting), retraining triggers, and the cost of each choice.
+- **AI/LLM system design** — design a product on foundation models: retrieval architecture (chunking, hybrid search, reranking), context and prompt management, tool use and agent loops, guardrails and human-in-the-loop points, evaluation gates before release, tracing/observability, caching, and cost/latency trade-offs per query.
+
+**The framework to practice until it is automatic:**
+1. Clarify requirements — functional (what decisions, for whom), non-functional (scale, latency, availability, cost), and constraints (data, compliance, team).
+2. Frame the ML/AI problem — prediction target, label definition and delay, metric that matches the business decision (not just AUC), baseline first.
+3. Design the data path — sources, features, leakage risks, offline/online consistency.
+4. Design the serving path — request flow, caching, batching, fallbacks when the model or LLM is down or unconfident.
+5. Design the feedback loop — logging, labels, monitoring, drift, retraining/re-evaluation cadence.
+6. Name the trade-offs out loud — accuracy vs latency vs cost vs complexity, and what you would cut first under pressure.
+
+**Practice prompts (fraud-flavored, matching this portfolio):**
+- Design a real-time card fraud scoring system at 10k transactions/second with a 100ms p99 budget. (P1+P2 + P6 are the seed.)
+- Design an LLM agent that investigates fraud alerts and drafts dispositions for human approval. (P4, plus P5 as its release gate.)
+- Design a RAG system over AML guidance that must cite sources and refuse when unsure. (P3.)
+- Design the evaluation and rollout system for a new model version: shadow mode, canary, champion–challenger, rollback criteria. (P5 + the MLflow gate.)
+- Redesign any of the above at 100× scale, or at 1/10 the budget — what breaks first?
+
+**Resources:**
+- Chip Huyen, *Designing Machine Learning Systems* (2022) — the ML system design text; *AI Engineering* (2025) for the LLM side
+- [Eugene Yan — Patterns for Building LLM-based Systems](https://eugeneyan.com/writing/llm-patterns/)
+- [Applied LLMs](https://applied-llms.org/) — production LLM system trade-offs
+- ByteByteGo / Alex Xu, *System Design Interview* — general distributed-systems vocabulary (queues, caching, load balancing, idempotency) that ML design interviews assume
+
+**Exit criteria:** for each practice prompt, a one-page design doc with an architecture diagram, capacity/latency/cost estimates, failure modes, and the monitoring plan — reviewed against what the corresponding project actually built.
+
+## Beyond the stages — cross-cutting skills
+
+These do not need new projects. Each one is practiced inside P1–P6 and named here so the skill is deliberate, not incidental:
+
+| Skill | Why it matters | Where it is practiced here | Evidence to show |
+|---|---|---|---|
+| Experimentation & causal inference | Staff-level roles ask whether a change *caused* the improvement, with delayed and biased labels | Champion–challenger gate (P1+P2), shadow/canary rollout design, eval gates (P5) | A rollout plan that names the estimand, label delay, and guardrail metrics — not just offline AUC |
+| ML/LLM security & privacy | Prompt injection, PII in retrieval, access control, and data leakage are release blockers in finance and healthcare | Citation-and-refusal RAG (P3), human-approval agent (P4), cybersecurity textbook repo | A threat model per project: what an attacker controls, what must never leak, what fails closed |
+| Model governance & risk | Validation docs, audit trails, and release approval are explicit in regulated-industry postings | MLflow champion gate, drift checks, P4 audit tables, P5 release gate | One validation write-up per model/agent version, with limitations stated plainly |
+| Distributed-systems fundamentals | Queues, caching, idempotency, and backpressure are assumed vocabulary in system design interviews | Streaming capstone (P6), scoring API (P1) | Design docs that state delivery semantics and what happens on retry, overload, and partial failure |
+| Kubernetes depth | ML Engineer postings ask for it; Docker alone does not close the gap | Containerized services across P1–P6 | One service deployed with health checks, resource limits, and a rollback — even if only locally |
+| Cost engineering | Senior interviews probe inference cost per decision and when a smaller model wins | Local/Ollama-first LLM work (P3–P5), latency budgets (P6) | Cost-per-1k-decisions next to every latency/accuracy number |
+| TypeScript / frontend basics | 54% of product AI Engineer ads in the analysis above ask for it | Thin UIs over the project APIs (e.g. the P3 upload-and-ask UI) | "Can ship a thin UI over my own API" — demonstrated, not claimed |
+| Data engineering depth | Feature stores sit on data modeling, quality checks, and lakehouse patterns | Training/serving feature path (P1+P2, P6) | Data contracts and quality checks upstream of the feature store, with skew tests |
+| Technical communication | Design docs and trade-off write-ups are how senior scope is judged | Blog walkthroughs in every project repo, textbook repo | One decision record per project: options considered, choice made, what would change the call |
+
 ---
 
 ## The full sequence
